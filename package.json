@@ -1,0 +1,37 @@
+{
+  "name": "ai-voiceguard-verification",
+  "version": "1.0.0",
+  "description": "Deterministic-first safety and invariant verification for AI voice agents",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "start:local": "node scripts/start-local.js",
+    "dev": "node --watch src/server.js",
+    "test": "node scripts/run-tests.js",
+    "sample-eval": "node scripts/run-sample-eval.js",
+    "benchmark": "node scripts/benchmark.js"
+  },
+  "keywords": [
+    "ai-safety",
+    "voice-agent",
+    "audit",
+    "invariants",
+    "compliance"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "cors": "2.8.5",
+    "dotenv": "16.4.7",
+    "express": "4.21.2",
+    "express-rate-limit": "7.5.0",
+    "helmet": "8.0.0",
+    "mongoose": "8.9.5",
+    "morgan": "1.10.0"
+  },
+  "devDependencies": {
+    "supertest": "7.0.0"
+  }
+}

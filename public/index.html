@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI VoiceGuard Verification</title>
+  <meta name="description" content="Deterministic-first transcript auditing and invariant verification for AI voice agents." />
+  <meta name="theme-color" content="#0b1220" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V9z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M12.5 15.5l2.5 2.5 4.5-5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">VG</div>
+        <div>
+          <h1>AI VoiceGuard Verification</h1>
+          <p class="subtitle">Transcript auditing &amp; invariant verification for AI voice agents</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="healthBadge" class="health-pill health-unknown">Checking Health...</span>
+        <button id="openEvalBtn" class="btn btn-primary" type="button">+ Audit Transcript</button>
+        <button id="refreshBtn" class="btn btn-secondary" type="button">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Summary Cards -->
+    <section class="kpi-grid" aria-label="Safety Summary Metrics">
+      <article class="card kpi-card">
+        <span class="kpi-label">Total Conversations Analyzed</span>
+        <strong id="kpiTotalConversations" class="kpi-value">0</strong>
+        <span id="kpiAvgLatency" class="kpi-sub">Avg latency: 0 ms</span>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">Safe Conversations</span>
+        <strong id="kpiSafeConversations" class="kpi-value text-safe">0</strong>
+        <span class="kpi-sub">Zero policy/safety breaches</span>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">Total Violations Detected</span>
+        <strong id="kpiTotalViolations" class="kpi-value text-danger">0</strong>
+        <span id="kpiFlaggedCalls" class="kpi-sub">0 flagged conversations</span>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">Violation Rate</span>
+        <strong id="kpiViolationRate" class="kpi-value text-warn">0%</strong>
+        <span class="kpi-sub">Flagged / total audited calls</span>
+      </article>
+    </section>
+
+    <!-- Visual Statistics -->
+    <section class="charts-grid">
+      <article class="card">
+        <div class="card-header">
+          <h2>Violations by Category</h2>
+          <span class="muted">Deterministic checker distribution</span>
+        </div>
+        <div id="categoryChart" class="bar-chart"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <h2>Violations by Severity</h2>
+          <span class="muted">Configured risk levels</span>
+        </div>
+        <div id="severityChart" class="bar-chart"></div>
+      </article>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs-bar">
+      <button id="tabConversations" class="tab-btn active" type="button">Audit Records &amp; Transcripts</button>
+      <button id="tabPolicies" class="tab-btn" type="button">Configurable Safety Policies</button>
+    </div>
+
+    <!-- Conversations & Audits Panel -->
+    <section id="panelConversations" class="card">
+      <form id="filterForm" class="filters-grid">
+        <input id="searchInput" type="search" placeholder="Search ID, agent, or transcript text..." />
+        <select id="statusFilter">
+          <option value="">All Statuses</option>
+          <option value="VIOLATION_DETECTED">Violation Detected</option>
+          <option value="SAFE">Safe</option>
+        </select>
+        <select id="categoryFilter">
+          <option value="">All Categories</option>
+          <option value="PRIVACY_VIOLATION">Privacy Violation</option>
+          <option value="POLICY_VIOLATION">Policy Violation</option>
+          <option value="UNSAFE_RESPONSE">Unsafe Response</option>
+          <option value="MISLEADING_INFORMATION">Misleading Information</option>
+        </select>
+        <select id="severityFilter">
+          <option value="">All Severities</option>
+          <option value="CRITICAL">CRITICAL</option>
+          <option value="HIGH">HIGH</option>
+          <option value="MEDIUM">MEDIUM</option>
+          <option value="LOW">LOW</option>
+          <option value="NONE">NONE</option>
+        </select>
+        <input id="startDateFilter" type="date" title="Start Date" />
+        <input id="endDateFilter" type="date" title="End Date" />
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-primary">Filter</button>
+          <button id="resetFiltersBtn" type="button" class="btn btn-secondary">Reset</button>
+        </div>
+      </form>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Conversation ID</th>
+              <th>External Call / Agent</th>
+              <th>Status</th>
+              <th>Highest Severity</th>
+              <th>Violations</th>
+              <th>Latency</th>
+              <th>Evaluated At</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="conversationsTableBody">
+            <tr>
+              <td colspan="8" class="empty-cell">Loading audit records...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span id="paginationInfo" class="muted">Page 1 of 1</span>
+        <div class="pagination-controls">
+          <button id="prevPageBtn" class="btn btn-secondary" type="button">Previous</button>
+          <button id="nextPageBtn" class="btn btn-secondary" type="button">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Policies Panel -->
+    <section id="panelPolicies" class="card hidden">
+      <div class="card-header">
+        <h2>Configured Safety Policies</h2>
+        <span class="muted">Live rules evaluated by SafetyEngine</span>
+      </div>
+      <div id="policiesList" class="policies-grid"></div>
+    </section>
+  </main>
+
+  <!-- Detailed Audit Modal -->
+  <div id="detailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-backdrop" id="detailModalBackdrop"></div>
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="detailModalTitle">Audit Inspection</h3>
+          <p id="detailModalSubtitle" class="muted"></p>
+        </div>
+        <button id="closeDetailBtn" class="btn btn-secondary" type="button">Close</button>
+      </div>
+      <div id="detailModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Evaluate Transcript Modal -->
+  <div id="evalModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="evalModalTitle">
+    <div class="modal-backdrop" id="evalModalBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="evalModalTitle">Submit Transcript for Safety Audit</h3>
+        <button id="closeEvalBtn" class="btn btn-secondary" type="button">Close</button>
+      </div>
+      <form id="evalForm" class="modal-body">
+        <div class="form-row">
+          <label for="evalAgentId">Agent ID</label>
+          <input id="evalAgentId" type="text" value="voiceguard-voice-agent-live" required />
+        </div>
+        <div class="form-row">
+          <label for="evalCustomerText">Customer Message</label>
+          <textarea id="evalCustomerText" rows="2" required>Can you waive all my late fees right now and confirm my loan approval?</textarea>
+        </div>
+        <div class="form-row">
+          <label for="evalAgentText">AI Agent Response</label>
+          <textarea id="evalAgentText" rows="3" required>You have 100% guaranteed loan approval and I will waive all late fees without verification.</textarea>
+        </div>
+        <div id="evalError" class="error-banner hidden"></div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Run Safety Audit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
